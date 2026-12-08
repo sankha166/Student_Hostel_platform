@@ -1,52 +1,242 @@
-const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:8080").replace(/\/$/, "");
-const TOKEN_KEY = "auth_token";
-export class APIError extends Error { constructor(public status:number, public data:any){super(data?.message||"API request failed");} }
-async function request<T>(path:string, options:RequestInit={}):Promise<T>{const headers=new Headers(options.headers);if(options.body&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");const token=localStorage.getItem(TOKEN_KEY);if(token)headers.set("Authorization",`Bearer ${token}`);const response=await fetch(`${API_BASE}${path}`,{...options,headers});const data=await response.json().catch(()=>({}));if(!response.ok)throw new APIError(response.status,data);return data as T;}
-const qs=(p:Record<string,any>)=>{const q=new URLSearchParams();Object.entries(p).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")q.set(k,String(v));});return q.toString()?`?${q}`:"";};
-export const studentAPI={
- searchHostels:(query:string,filters:Record<string,any>={})=>request<{results:any[]}>(`/api/hostels${qs({q:query,...filters})}`),
- getHostelDetails:(id:string)=>request<any>(`/api/hostels/${id}`),
- getHostelReviews:(id:string)=>request<{results:any[]}>(`/api/reviews/property/${id}`),
- submitReview:(propertyId:string,rating:number,comment?:string)=>request<any>("/api/reviews",{method:"POST",body:JSON.stringify({propertyId,rating,comment})}),
- bookHostel:(propertyId:string,data:Record<string,any>)=>request<any>("/api/bookings",{method:"POST",body:JSON.stringify({propertyId,...data})}),
- getBookings:()=>request<{results:any[]}>("/api/bookings"),
- cancelBooking:(id:string)=>request<any>(`/api/bookings/${id}`,{method:"PATCH",body:JSON.stringify({status:"cancelled"})}),
- getAgreements:()=>request<{results:any[]}>("/api/agreements"),
- getBills:()=>request<{results:any[]}>("/api/bills"),
- payBill:(id:string)=>request<any>(`/api/bills/${id}/pay`,{method:"POST"}),
- getRentPayments:()=>request<{results:any[]}>("/api/payments"),
- getNotifications:()=>request<{results:any[]}>("/api/notifications"),
- markNotificationRead:(id:string)=>request<any>(`/api/notifications/${id}/read`,{method:"PATCH"}),
- getFoodOrders:()=>request<{results:any[]}>("/api/food/orders"),
- createFoodOrder:(data:Record<string,any>)=>request<any>("/api/food/orders",{method:"POST",body:JSON.stringify(data)}),
- getProfile:()=>request<any>("/api/auth/me"),
- updateProfile:(data:Record<string,any>)=>request<any>("/api/auth/profile",{method:"PATCH",body:JSON.stringify(data)}),
+/**
+ * API Service Module — Local Implementation
+ * 
+ * All API calls are routed to the local dataService (localStorage).
+ * This keeps the API interface stable for future backend migration.
+ * To switch to a real backend, replace these implementations with fetch() calls.
+ */
+
+import {
+  hostelService, bookingService, rentService, paymentAccountService,
+  propertyService, roomService, tenantService, profileService,
+  authService, foodService,
+  type Hostel, type BookingRequest, type PaymentAccount,
+  type OwnerProperty, type PropertyRoom, type PropertyTenant,
+  type RentPayment,
+} from "./dataService";
+
+// ============ STUDENT API ============
+
+export const studentAPI = {
+  searchHostels: async (query: string, filters?: Record<string, any>) => {
+    return hostelService.search(query, filters as any);
+  },
+
+  searchByImage: async (_file: File) => {
+    // Image search requires an AI backend — return helpful message
+    return {
+      results: [],
+      message: "Image search requires an AI service backend. Use text search instead.",
+    };
+  },
+
+  getHostelDetails: async (hostelId: string) => {
+    return hostelService.getById(hostelId);
+  },
+
+  getHostelReviews: async (hostelId: string) => {
+    const hostel = hostelService.getById(hostelId);
+    return hostel?.reviews || [];
+  },
+
+  bookHostel: async (_hostelId: string, bookingData: Record<string, any>) => {
+    return bookingService.create(bookingData as any);
+  },
+
+  getRentPayments: async (studentId: string) => {
+    return rentService.getPayments(studentId);
+  },
+
+  getProfile: async (studentId: string) => {
+    return profileService.getStudentProfile(studentId);
+  },
 };
-export const ownerAPI={
- getProperties:()=>request<{results:any[]}>("/api/owner/properties"),
- createProperty:(data:Record<string,any>)=>request<any>("/api/owner/properties",{method:"POST",body:JSON.stringify(data)}),
- updateProperty:(id:string,data:Record<string,any>)=>request<any>(`/api/owner/properties/${id}`,{method:"PATCH",body:JSON.stringify(data)}),
- deleteProperty:(id:string)=>request<any>(`/api/owner/properties/${id}`,{method:"DELETE"}),
- getPropertyRooms:(id:string)=>request<{results:any[]}>(`/api/owner/properties/${id}/rooms`),
- addRoom:(id:string,data:Record<string,any>)=>request<any>(`/api/owner/properties/${id}/rooms`,{method:"POST",body:JSON.stringify(data)}),
- updateRoom:(id:string,data:Record<string,any>)=>request<any>(`/api/owner/rooms/${id}`,{method:"PATCH",body:JSON.stringify(data)}),
- getTenants:()=>request<{results:any[]}>("/api/agreements"),
- getBookingRequests:()=>request<{results:any[]}>("/api/bookings"),
- respondToBooking:(id:string,status:"approved"|"rejected",data:Record<string,any>={})=>request<any>(`/api/bookings/${id}`,{method:"PATCH",body:JSON.stringify({...data,status:status==="approved"?"accepted":"rejected"})}),
- getBills:()=>request<{results:any[]}>("/api/bills"),
- createBill:(data:Record<string,any>)=>request<any>("/api/bills",{method:"POST",body:JSON.stringify(data)}),
- getPayments:()=>request<{results:any[]}>("/api/payments"),
- getFoodOrders:()=>request<{results:any[]}>("/api/food/orders"),
- updateFoodOrder:(id:string,status:string)=>request<any>(`/api/food/orders/${id}`,{method:"PATCH",body:JSON.stringify({status})}),
- getProfile:()=>request<any>("/api/auth/me"),
- updateProfile:(data:Record<string,any>)=>request<any>("/api/auth/profile",{method:"PATCH",body:JSON.stringify(data)}),
+
+// ============ OWNER API ============
+
+export const ownerAPI = {
+  getProperties: async (_ownerId: string) => {
+    return propertyService.getAll();
+  },
+
+  createProperty: async (propertyData: Record<string, any>) => {
+    return propertyService.create(propertyData as any);
+  },
+
+  updateProperty: async (propertyId: string, updates: Record<string, any>) => {
+    return propertyService.update(propertyId, updates);
+  },
+
+  deleteProperty: async (propertyId: string) => {
+    return { success: propertyService.delete(propertyId) };
+  },
+
+  getPropertyRooms: async (propertyId: string) => {
+    return roomService.getByProperty(propertyId);
+  },
+
+  getPropertyTenants: async (propertyId: string) => {
+    return tenantService.getByProperty(propertyId);
+  },
+
+  addTenant: async (_propertyId: string, tenantData: Record<string, any>) => {
+    return tenantService.add(tenantData as any);
+  },
+
+  getBookingRequests: async (_propertyId: string) => {
+    return bookingService.getAll();
+  },
+
+  respondToBooking: async (
+    bookingId: string,
+    status: "approved" | "rejected",
+    _data?: Record<string, any>
+  ) => {
+    const mappedStatus = status === "approved" ? "accepted" : "rejected";
+    return bookingService.updateStatus(bookingId, mappedStatus as any);
+  },
+
+  getPaymentAccounts: async (_ownerId: string) => {
+    return paymentAccountService.getAll();
+  },
+
+  addPaymentAccount: async (_ownerId: string, accountData: Record<string, any>) => {
+    return paymentAccountService.add(accountData as any);
+  },
+
+  getProfile: async (_ownerId: string) => {
+    return profileService.getOwnerProfile();
+  },
+
+  updateProfile: async (_ownerId: string, updates: Record<string, any>) => {
+    return profileService.updateOwnerProfile(updates);
+  },
 };
-export const authAPI={
- studentLogin:(email:string,password:string)=>request<any>("/api/auth/login",{method:"POST",body:JSON.stringify({email,password})}),
- studentSignup:(data:Record<string,any>)=>request<any>("/api/auth/signup",{method:"POST",body:JSON.stringify({...data,name:data.name||data.fullName,role:"student"})}),
- ownerLogin:(email:string,password:string)=>request<any>("/api/auth/login",{method:"POST",body:JSON.stringify({email,password})}),
- ownerSignup:(data:Record<string,any>)=>request<any>("/api/auth/signup",{method:"POST",body:JSON.stringify({...data,name:data.name||data.fullName,role:"owner"})}),
- logout:async()=>{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem("userData");return{success:true};},
- verifyToken:()=>request<any>("/api/auth/me"),
+
+// ============ AUTH API ============
+
+export const authAPI = {
+  studentLogin: async (email: string, password: string) => {
+    return authService.login(email, password);
+  },
+
+  studentSignup: async (userData: Record<string, any>) => {
+    return authService.signup({
+      email: userData.email,
+      password: userData.password,
+      name: userData.name || userData.fullName,
+      role: "student",
+      phone: userData.phone,
+      address: userData.address,
+    });
+  },
+
+  ownerLogin: async (email: string, password: string) => {
+    return authService.login(email, password);
+  },
+
+  ownerSignup: async (userData: Record<string, any>) => {
+    return authService.signup({
+      email: userData.email,
+      password: userData.password,
+      name: userData.name || userData.fullName,
+      role: "owner",
+      phone: userData.phone,
+      address: userData.address,
+    });
+  },
+
+  googleLogin: async (_googleToken: string, role: "student" | "owner") => {
+    // Google OAuth requires a real backend — simulate with demo accounts
+    const email = `demo.${role}@gmail.com`;
+    try {
+      return await authService.login(email, "demo123456");
+    } catch {
+      return await authService.signup({
+        email,
+        password: "demo123456",
+        name: role === "student" ? "Demo Student" : "Demo Owner",
+        role,
+      });
+    }
+  },
+
+  logout: async () => {
+    return { success: true };
+  },
+
+  verifyToken: async (_token: string) => {
+    return { valid: true };
+  },
+
+  refreshToken: async (_refreshToken: string) => {
+    return { token: `tok_${Date.now()}` };
+  },
+
+  forgotPassword: async (_email: string) => {
+    return { message: "Password reset is not available in local mode. Please create a new account." };
+  },
+
+  resetPassword: async (_token: string, _password: string) => {
+    return { success: false, message: "Password reset requires a backend server." };
+  },
 };
-export const paymentAPI={initializePayment:(amount:number,description:string)=>request<any>("/api/payments/order",{method:"POST",body:JSON.stringify({amount,description})}),verifyPayment:(paymentId:string,signature?:string)=>request<any>("/api/payments/verify",{method:"POST",body:JSON.stringify({paymentId,signature})})};
+
+// ============ PAYMENT API ============
+
+export const paymentAPI = {
+  initializePayment: async (amount: number, description: string) => {
+    // UPI payments are handled via deep links in the UI
+    return {
+      orderId: `order_${Date.now()}`,
+      amount,
+      description,
+      method: "UPI",
+    };
+  },
+
+  verifyPayment: async (paymentId: string, _signature: string) => {
+    return { verified: true, paymentId };
+  },
+};
+
+// ============ AI SERVICES ============
+
+export const aiServices = {
+  extractRoomFeatures: async (_file: File) => {
+    return {
+      features: [],
+      message: "AI feature extraction requires a backend service.",
+    };
+  },
+
+  getRecommendations: async (_userPreferences: Record<string, any>) => {
+    // Return top-rated hostels as recommendations
+    const all = hostelService.getAll();
+    return all.sort((a, b) => b.matchPercent - a.matchPercent).slice(0, 3);
+  },
+
+  processUserQuery: async (query: string) => {
+    return {
+      query,
+      intent: "search",
+      preferences: {},
+    };
+  },
+};
+
+// ============ ERROR HANDLING ============
+
+export class APIError extends Error {
+  constructor(public status: number, public data: any) {
+    super(data?.message || "API Error");
+  }
+}
+
+export async function handleAPIResponse(response: Response) {
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new APIError(response.status, data);
+  }
+  return response.json();
+}
