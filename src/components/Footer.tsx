@@ -1,40 +1,124 @@
-import { ArrowUpRight, House, Mail, MapPin } from 'lucide-react'
-
-const footerGroups = [
-  { title: 'Explore', links: [{ label: 'Browse homes', href: '#homes' }, { label: 'How it works', href: '#how-it-works' }, { label: 'Student tips', href: '#why-campusnest' }] },
-  { title: 'For owners', links: [{ label: 'List your place', href: '#list-your-home' }, { label: 'Connect with students', href: 'mailto:hello@campusnest.example?subject=List%20a%20student%20home' }, { label: 'Owner support', href: 'mailto:hello@campusnest.example' }] },
-  { title: 'Help & legal', links: [{ label: 'Contact us', href: 'mailto:hello@campusnest.example' }, { label: 'Privacy policy', href: 'mailto:hello@campusnest.example?subject=Privacy%20policy' }, { label: 'Terms of service', href: 'mailto:hello@campusnest.example?subject=Terms%20of%20service' }] },
-]
-
+/**
+ * Footer Component
+ * This component displays the footer section of CampusNest application
+ * It includes company information, quick links, and copyright details
+ * Features: Responsive layout, organized sections
+ */
 export default function Footer() {
   return (
-    <footer className="footer-surface px-5 pb-6 pt-12 sm:px-8 lg:px-10 lg:pt-14">
-      <div className="relative z-10 mx-auto max-w-7xl">
-        <div className="grid gap-10 border-b border-white/15 pb-9 md:grid-cols-[1.3fr_2fr]">
-          <div className="max-w-sm">
-            <a href="#home" className="inline-flex items-center gap-2.5" aria-label="CampusNest home">
-              <span className="footer-mark"><House size={20} /></span>
-              <span className="footer-brand">CampusNest</span>
-            </a>
-            <p className="footer-description mt-4 text-sm leading-6">Find a place to settle in, focus on what matters, and feel at home near campus.</p>
-            <a href="#list-your-home" className="footer-contact mt-4 inline-flex items-center gap-2 text-xs font-semibold transition"><Mail size={14} /> Owner enquiries</a>
+    <footer className="bg-gray-900 text-white py-12 mt-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Footer Content Grid - Organized in columns for different sections */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+          {/* Company Info Column */}
+          <div>
+            <h3 className="text-xl font-bold text-blue-400 mb-4">CampusNest</h3>
+            <p className="text-gray-400 text-sm leading-relaxed">
+              Connect students with PG/Hostel owners directly. No brokers, just authentic accommodation solutions.
+            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3">
-            {footerGroups.map(({ title, links }) => (
-              <div key={title}>
-                <h2 className="footer-heading text-xs font-extrabold uppercase tracking-[.12em]">{title}</h2>
-                <ul className="mt-4 space-y-3">
-                  {links.map(({ label, href }) => <li key={label}><a className="footer-link inline-flex items-center gap-1 text-xs" href={href}>{label}{href.startsWith('mailto:') && <ArrowUpRight size={11} />}</a></li>)}
-                </ul>
-              </div>
-            ))}
+          {/* Quick Links Column - Navigation shortcuts */}
+          <div>
+            <h4 className="text-lg font-semibold mb-4">Quick Links</h4>
+            <ul className="space-y-2 text-gray-400">
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  Home
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  Browse Properties
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  Post Property
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  Help Center
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* For Students Column */}
+          <div>
+            <h4 className="text-lg font-semibold mb-4">For Students</h4>
+            <ul className="space-y-2 text-gray-400">
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  Search Properties
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  View Reviews
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  Contact Owners
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  Safety Tips
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* For Owners Column */}
+          <div>
+            <h4 className="text-lg font-semibold mb-4">For Owners</h4>
+            <ul className="space-y-2 text-gray-400">
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  List Property
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  Manage Listings
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-blue-400 transition">
+                  Support
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="footer-meta text-[11px]">© {new Date().getFullYear()} CampusNest. Find a place. Build your next chapter.</p>
-          <a href="#homes" className="footer-contact inline-flex items-center gap-1 text-[11px] transition"><MapPin size={12} /> Made for student life <ArrowUpRight size={12} /></a>
+        {/* Divider Line */}
+        <div className="border-t border-gray-700 pt-8">
+          {/* Copyright and Legal Links */}
+          <div className="flex flex-col md:flex-row justify-between items-center">
+            <p className="text-gray-400 text-sm">
+              &copy; 2024 CampusNest. All rights reserved.
+            </p>
+            <div className="flex space-x-6 mt-4 md:mt-0 text-gray-400 text-sm">
+              <a href="#" className="hover:text-blue-400 transition">
+                Privacy Policy
+              </a>
+              <a href="#" className="hover:text-blue-400 transition">
+                Terms of Service
+              </a>
+              <a href="#" className="hover:text-blue-400 transition">
+                Contact Us
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </footer>
