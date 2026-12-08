@@ -1,194 +1,68 @@
-import { Link, useNavigate } from "react-router-dom";
-import { Sun, Moon, LogOut, User, Menu, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { AnimatePresence, motion } from "framer-motion";
+import { House, Menu, X, ChevronDown, Sun, Moon, ArrowRight } from 'lucide-react'
+import { useState } from 'react'
 
-const Navbar = () => {
-  const [darkMode, setDarkMode] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+const navigation = [
+  { label: 'Home', href: '#home' },
+  { label: 'Explore hostels', href: '#homes', dropdown: true },
+  { label: 'For owners', href: '#list-your-home', dropdown: true },
+  { label: 'Student tips', href: '#how-it-works' },
+  { label: 'About', href: '#why-campusnest' },
+]
 
-  useEffect(() => {
-    const saved = localStorage.getItem("theme");
-    if (saved === "dark") {
-      document.documentElement.classList.add("dark");
-      setDarkMode(true);
-    }
-  }, []);
+export default function Navbar() {
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isDarkMode, setIsDarkMode] = useState(false)
 
   const toggleTheme = () => {
-    if (darkMode) {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    } else {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    }
-    setDarkMode(d => !d);
-  };
+    setIsDarkMode((current) => {
+      document.documentElement.classList.toggle('dark', !current)
+      return !current
+    })
+  }
 
-  const handleLogout = () => {
-    logout();
-    navigate("/");
-    setMobileOpen(false);
-  };
-
-  const navLinks = [
-    { label: "Home", to: "/" },
-    { label: "Explore", to: user?.role === "student" ? "/student" : "/auth?role=student" },
-    { label: "For Owners", to: user?.role === "owner" ? "/owner" : "/auth?role=owner" },
-    { label: "Home Delivery", to: "/food" },
-  ];
-
-  const handleNavClick = (to: string) => {
-    navigate(to);
-    setMobileOpen(false);
-  };
+  const closeMenu = () => setIsMenuOpen(false)
 
   return (
-    <>
-      <nav className="fixed top-0 left-0 right-0 z-50 glass-card border-b border-border/50">
-        <div className="container mx-auto px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 font-bold text-xl text-foreground">
-            <img src="/iconn.png" alt="Logo" className="w-8 h-8 object-contain" />
-            Residential Nexus
-          </Link>
+    <header className="sticky top-0 z-50 border-b border-violet-100/80 bg-background/95 backdrop-blur-xl">
+      <nav aria-label="Main navigation" className="mx-auto flex min-h-[4.4rem] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+        <a href="#home" className="flex shrink-0 items-center gap-2.5" aria-label="CampusNest home">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20"><House size={19} strokeWidth={2.1} /></span>
+          <span className="font-[var(--font-display)] text-[1.1rem] font-extrabold tracking-[-.06em] text-foreground">Campus<span className="text-primary">Nest</span></span>
+        </a>
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-6">
-            {navLinks.map(link => (
-              <Link key={link.label} to={link.to} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                {link.label}
-              </Link>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
-              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
-            </Button>
-
-            {/* Desktop auth buttons */}
-            <div className="hidden md:flex items-center gap-2">
-              {user ? (
-                <>
-                  <Button variant="ghost" size="sm" className="gap-1" asChild>
-                    <Link to={user.role === "student" ? "/student/profile" : "/owner/profile"}>
-                      <User size={15} />
-                      <span className="hidden sm:inline">{user.name.split(" ")[0]}</span>
-                    </Link>
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={handleLogout} className="rounded-lg gap-1">
-                    <LogOut size={14} />
-                    <span className="hidden sm:inline">Log Out</span>
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link to="/auth?role=student">Log In</Link>
-                  </Button>
-                  <Button size="sm" className="gradient-primary text-primary-foreground rounded-lg" asChild>
-                    <Link to="/auth?role=student">Sign Up</Link>
-                  </Button>
-                </>
-              )}
-            </div>
-
-            {/* Mobile hamburger */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setMobileOpen(v => !v)}
-              aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            >
-              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-            </Button>
-          </div>
+        <div className="hidden items-center gap-5 xl:flex">
+          {navigation.map(({ label, href, dropdown }) => (
+            <a key={label} href={href} className={`inline-flex items-center gap-1 text-[.78rem] font-semibold transition hover:text-primary ${label === 'Home' ? 'text-primary' : 'text-secondary-foreground'}`}>
+              {label}{dropdown && <ChevronDown size={13} className="opacity-60" />}
+            </a>
+          ))}
         </div>
+
+        <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+          <button type="button" aria-label={isDarkMode ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme} className="grid h-9 w-9 place-items-center rounded-full text-secondary-foreground transition hover:bg-accent hover:text-primary active:scale-95">
+            {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          <a href="#homes" className="rounded-full border border-primary/30 bg-card px-4 py-2 text-xs font-bold text-primary transition hover:bg-accent">Log in</a>
+          <a href="#list-your-home" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-sm shadow-primary/20 transition hover:scale-[1.02] active:scale-[.98]">Get started <ArrowRight size={14} /></a>
+        </div>
+
+        <button type="button" aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen((open) => !open)} className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-foreground transition hover:bg-accent md:hidden">
+          {isMenuOpen ? <X size={19} /> : <Menu size={19} />}
+        </button>
       </nav>
 
-      {/* Mobile Slide-out Menu */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[55] md:hidden"
-              onClick={() => setMobileOpen(false)}
-            />
-            {/* Drawer */}
-            <motion.div
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="fixed top-0 right-0 bottom-0 w-72 bg-card border-l border-border z-[60] md:hidden flex flex-col"
-            >
-              <div className="p-6 border-b border-border flex items-center justify-between">
-                <div className="flex items-center gap-2 font-bold text-foreground">
-                  <img src="/iconn.png" alt="Logo" className="w-7 h-7 object-contain" />
-                  Menu
-                </div>
-                <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
-                  <X size={18} />
-                </Button>
-              </div>
-
-              <nav className="flex-1 p-4 space-y-1">
-                {navLinks.map(link => (
-                  <button
-                    key={link.label}
-                    onClick={() => handleNavClick(link.to)}
-                    className="w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
-                  >
-                    {link.label}
-                  </button>
-                ))}
-              </nav>
-
-              <div className="p-4 border-t border-border space-y-2">
-                {user ? (
-                  <>
-                    <Button
-                      variant="outline"
-                      className="w-full rounded-xl gap-2 justify-start"
-                      onClick={() => handleNavClick(user.role === "student" ? "/student/profile" : "/owner/profile")}
-                    >
-                      <User size={16} /> My Profile
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="w-full rounded-xl gap-2 justify-start text-destructive hover:text-destructive"
-                      onClick={handleLogout}
-                    >
-                      <LogOut size={16} /> Log Out
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button variant="outline" className="w-full rounded-xl" onClick={() => handleNavClick("/auth?role=student")}>
-                      Log In
-                    </Button>
-                    <Button className="w-full rounded-xl gradient-primary text-primary-foreground" onClick={() => handleNavClick("/auth?role=student")}>
-                      Sign Up Free
-                    </Button>
-                  </>
-                )}
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    </>
-  );
-};
-
-export default Navbar;
+      {isMenuOpen && (
+        <div className="border-t border-border bg-background px-5 py-3 shadow-lg md:hidden">
+          <div className="mx-auto flex max-w-7xl flex-col gap-1">
+            {navigation.map(({ label, href }) => <a key={label} href={href} onClick={closeMenu} className="rounded-xl px-3 py-3 text-sm font-semibold text-secondary-foreground transition hover:bg-accent hover:text-primary">{label}</a>)}
+            <div className="mt-2 flex gap-2 border-t border-border pt-3">
+              <a href="#homes" onClick={closeMenu} className="flex-1 rounded-full border border-primary/30 px-4 py-3 text-center text-sm font-bold text-primary">Log in</a>
+              <a href="#list-your-home" onClick={closeMenu} className="flex-1 rounded-full bg-primary px-4 py-3 text-center text-sm font-bold text-primary-foreground">Get started</a>
+            </div>
+            <button type="button" onClick={toggleTheme} className="mt-2 inline-flex min-h-10 items-center gap-2 px-3 text-sm font-semibold text-muted-foreground">{isDarkMode ? <Sun size={16} /> : <Moon size={16} />} Switch appearance</button>
+          </div>
+        </div>
+      )}
+    </header>
+  )
+}
